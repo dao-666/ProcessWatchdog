@@ -1,0 +1,106 @@
+// 进程看门狗 - 看门狗管理器模块
+
+namespace watchdog {
+	
+	//看门狗主类
+	class Watchdog{
+		ctor(winform){
+			this.winform = winform;
+			this.watchItems = {};
+			this.running = false;
+			this.interval = 3000;
+			this.intervalId = null;
+			this.callback = null;
+		}
+		
+		addItem = function(itemConfig){
+			var item = ..watchdogItem.WatchdogItem(itemConfig);
+			..table.push(this.watchItems,item);
+			return #this.watchItems;
+		}
+		
+		removeItem = function(index){
+			var item = this.watchItems[index];
+			if(item){
+				item.stop();
+				..table.remove(this.watchItems,index);
+			}
+		}
+		
+		getItems = function(){
+			return this.watchItems;
+		}
+		
+		setCallback = function(cb){
+			this.callback = cb;
+		}
+		
+		start = function(){
+			if(this.running) return;
+			this.running = true;
+			
+			// 用闭包捕获 this，避免 setInterval 回调中 owner 为 null
+			// 注意：不能使用 var self = this（self 是 aardio 关键字）
+			var thiz = this;
+			this.intervalId = this.winform.setInterval(
+				function(){
+					for(i=1;#thiz.watchItems;1){
+						var item = thiz.watchItems[i];
+						if(!item.isRunning()){
+							item.restart();
+						}
+					}
+				},
+				this.interval
+			);
+		}
+		
+		stop = function(){
+			if(!this.running) return;
+			this.running = false;
+			
+			if(this.intervalId){
+				this.winform.clearInterval(this.intervalId);
+				this.intervalId = null;
+			}
+		}
+		
+		setIntervalMs = function(ms){
+			this.interval = ms;
+			if(this.running){
+				this.stop();
+				this.start();
+			}
+		}
+		
+		destroy = function(){
+			this.stop();
+			for(i=1;#this.watchItems;1){
+				this.watchItems[i].stop();
+			}
+			this.watchItems = {};
+		}
+		
+		startAll = function(){
+			for(i=1;#this.watchItems;1){
+				this.watchItems[i].start();
+			}
+			this.start();
+		}
+		
+		stopAll = function(){
+			this.stop();
+			for(i=1;#this.watchItems;1){
+				this.watchItems[i].stop();
+			}
+		}
+		
+		getAllStatus = function(){
+			var list = {};
+			for(i=1;#this.watchItems;1){
+				..table.push(list,this.watchItems[i].getInfo());
+			}
+			return list;
+		}
+	}
+}

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<project ui="win" output=".exe" dstrip="false" CompanyName="FeiFan Software" FileDescription="进程看门狗 - 自动监控并重启异常退出的进程" LegalCopyright="Copyright (C) FeiFan Software 2025" ProductName="进程看门狗" InternalName="ProcessWatchdog" FileVersion="1.2.0.2" ProductVersion="1.2.0.1" publishDir="/Publish/" local="false" libEmbed="false" ignored="false" name="进程守护">
+	<file name="main.aardio" path="main.aardio" comment="主入口文件"/>
+	<file name="config.aardio" path="lib\config.aardio" comment="配置管理模块"/>
+	<file name="log.aardio" path="lib\log.aardio" comment="日志模块"/>
+	<file name="watchdogItem.aardio" path="lib\watchdogItem.aardio" comment="监控项模块"/>
+	<file name="watchdog.aardio" path="lib\watchdog.aardio" comment="看门狗管理器"/>
+	<file name="apiRouter.aardio" path="lib\apiRouter.aardio" comment="API路由"/>
+	<file name="api.aardio" path="lib\api.aardio" comment="API服务器"/>
+	<file name="tray.aardio" path="lib\tray.aardio" comment="托盘模块"/>
+	<file name="utils.aardio" path="lib\utils.aardio" comment="工具函数"/>
+	<file name="threadManager.aardio" path="lib\threadManager.aardio" comment="线程管理"/>
+</project>

@@ -1,0 +1,72 @@
+// 进程看门狗 - 单个监控项模块
+
+namespace watchdogItem {
+	
+	import process;
+	import thread;
+	
+	//看门狗项类
+	class WatchdogItem{
+		ctor(config){
+			this.config = config;
+			this.handle = null;
+			this.startTime = null;
+			this.restartCount = 0;
+			this.status = "stopped";
+		}
+		
+		start = function(){
+			if(this.status == "running") return true;
+			
+			var exePath = this.config.exePath;
+			var args = this.config.args || "";
+			var workDir = this.config.workDir || ..io.splitpath(exePath).dir;
+			
+			this.startTime = ..time();
+			this.restartCount++;
+			
+			//启动进程
+			var prcs = process(exePath,args,,workDir);
+			if(prcs){
+				this.handle = prcs;
+				this.status = "running";
+				return true;
+			}
+			
+			this.status = "error";
+			return false;
+		}
+		
+		stop = function(){
+			if(this.handle){
+				this.handle.kill();
+				this.handle = null;
+				this.status = "stopped";
+				return true;
+			}
+			return true;
+		}
+		
+		restart = function(){
+			this.stop();
+			thread.delay(1000);
+			return this.start();
+		}
+		
+		isRunning = function(){
+			if(!this.handle) return false;
+			return this.handle.isRunning();
+		}
+		
+		getInfo = function(){
+			return {
+				name = this.config.name;
+				exePath = this.config.exePath;
+				status = this.status;
+				startTime = this.startTime ? ..tostring(this.startTime) : "";
+				restartCount = this.restartCount;
+				running = this.handle ? this.handle.isRunning() : false;
+			};
+		}
+	}
+}

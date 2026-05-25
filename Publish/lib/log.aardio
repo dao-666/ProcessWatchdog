@@ -1,0 +1,88 @@
+// 进程看门狗 - 日志模块
+
+namespace log {
+	
+	import fsys;
+	
+	//日志级别
+	_levels = { DEBUG=1; INFO=2; WARN=3; ERROR=4; FATAL=5 };
+	$level = "INFO";
+	$retentionDays = 30;
+	$dir = null;
+	$file = null;
+	$inited = false;
+	
+	//初始化日志
+	init = function(level,retentionDays){
+		$level = level || "INFO";
+		$retentionDays = retentionDays || 30;
+		
+		$dir = ..io.appData("process_watchdog","logs");
+		
+		if(!..io.exist($dir)){
+			fsys.createDir($dir);
+		}
+		
+		$file = $dir ++ "\\" ++ ..time().format("%Y-%m-%d") ++ ".log";
+		$inited = true;
+		
+		_cleanup();
+	}
+	
+	//清理过期日志
+	_cleanup = function(){
+		if(!$retentionDays || $retentionDays <= 0) return;
+		
+		var now = ..time();
+		var expireDate = now.addDays(-$retentionDays);
+		var expireTimestamp = ..tonumber(expireDate);
+		
+		for i,filename in fsys.each($dir,"*.log","file"){
+			var dateStr = ..string.match(filename,`(\d{4}[-]\d{2}[-]\d{2})`);
+			if(!dateStr) continue;
+			
+			var fileDate = ..time(dateStr,"%Y-%m-%d");
+			if(fileDate && ..tonumber(fileDate) < expireTimestamp){
+				var fullPath = $dir ++ "\\" ++ filename;
+				..io.remove(fullPath);
+			}
+		}
+	}
+	
+	//写入日志
+	_write = function(level,module,message){
+		if(!$inited) return;
+		if(!_levels[level]) return;
+		if(_levels[level] < _levels[$level]) return;
+		
+		var now = ..time();
+		var logLine = now.format("%Y-%m-%d %H:%M:%S") ++ " [" ++ level ++ "] [" ++ module ++ "] " ++ message ++ "\r\n";
+		
+		var file = ..io.file($file,"a+");
+		if(file){
+			file.write(logLine);
+			file.close();
+		}
+	}
+	
+	//各级别日志函数（不能命名为 error，因为 error 是全局保留函数）
+	logDebug = function(module,message){
+		_write("DEBUG",module,message);
+	}
+	
+	logInfo = function(module,message){
+		_write("INFO",module,message);
+	}
+	
+	logWarn = function(module,message){
+		_write("WARN",module,message);
+	}
+	
+	logError = function(module,message){
+		_write("ERROR",module,message);
+	}
+	
+	logFatal = function(module,message){
+		_write("FATAL",module,message);
+	}
+}

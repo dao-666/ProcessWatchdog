@@ -1,0 +1,101 @@
+// 进程看门狗 - 配置管理模块
+
+namespace config {
+	
+	import JSON;
+	import fsys;
+	
+	//当前配置
+	_config = null;
+	
+	//初始化配置
+	init = function(cfg){
+		if(cfg){
+			_config = cfg;
+		} else {
+			_config = {
+				port = 9876;
+				token = "your-token-here";
+				watchInterval = 3000;
+				maxRetries = 3;
+				restartDelay = 1000;
+				logLevel = "INFO";
+				logRetentionDays = 30;
+				items = {};
+				api = { enabled = false };
+			};
+		}
+		
+		var dir = ..utils.getAppDataDir();
+		if(!..io.exist(dir)){
+			fsys.createDir(dir);
+		}
+	}
+	
+	//获取配置
+	get = function(){
+		return _config;
+	}
+	
+	//获取API配置
+	getApiConfig = function(){
+		if(!_config) return null;
+		return _config.api;
+	}
+	
+	//获取配置项列表
+	getItems = function(){
+		if(!_config) return {};
+		return _config.items;
+	}
+	
+	//设置配置项
+	setItems = function(items){
+		_config.items = items;
+		save();
+	}
+	
+	//添加配置项
+	addItem = function(item){
+		..table.push(_config.items,item);
+		save();
+	}
+	
+	//更新配置项
+	updateItem = function(index,item){
+		_config.items[index] = item;
+		save();
+	}
+	
+	//删除配置项
+	deleteItem = function(index){
+		..table.remove(_config.items,index);
+		save();
+	}
+	
+	//保存配置到文件
+	save = function(){
+		if(!_config) return;
+		var json = JSON.stringify(_config,true);
+		var dir = ..utils.getAppDataDir();
+		if(!..io.exist(dir)) fsys.createDir(dir);
+		..string.save(dir ++ "\\config.json",json);
+	}
+	
+	//从文件加载配置
+	load = function(){
+		var dir = ..utils.getAppDataDir();
+		var filePath = dir ++ "\\config.json";
+		if(!..io.exist(filePath)) return null;
+		
+		var content = ..string.load(filePath);
+		if(!content) return null;
+		
+		var ok,tab = ..call(JSON.parse,content);
+		if(!ok || !tab) return null;
+		
+		_config = tab;
+		init(_config);
+		return _config;
+	}
+}

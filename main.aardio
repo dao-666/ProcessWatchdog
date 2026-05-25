@@ -1,0 +1,158 @@
+//进程看门狗 - 主入口文件
+import win.ui;
+import win.util.tray;
+import JSON;
+import process;
+import console;
+import fsys;
+
+//导入项目模块
+import utils;
+import config;
+import log;
+import threadManager;
+import watchdogItem;
+import watchdog;
+import apiRouter;
+import api;
+import tray;
+
+/*DSG{{*/
+var winform = win.form(text="进程看门狗";right=800;bottom=600;bgcolor=0xFFFFFF)
+winform.add(
+buttonAdd={cls="button";text="添加";left=10;top=10;right=80;bottom=40;z=1};
+buttonDel={cls="button";text="删除";left=90;top=10;right=160;bottom=40;z=2};
+buttonStart={cls="button";text="启动监控";left=170;top=10;right=270;bottom=40;z=3};
+buttonStop={cls="button";text="停止监控";left=280;top=10;right=380;bottom=40;z=4};
+listview={cls="listview";left=10;top=50;right=790;bottom=550;edge=1;fullRow=1;grid=1;z=5}
+)
+/*}}*/
+
+//设置标题列
+winform.listview.columns = {
+	{text="名称";width=120};
+	{text="程序路径";width=250};
+	{text="参数";width=120};
+	{text="状态";width=80};
+	{text="重启次数";width=80};
+};
+
+//刷新列表
+var refreshListView = function(){
+	winform.listview.clear();
+	var items = config.getItems();
+	for(i=1;#items;1){
+		var item = items[i];
+		var status = "停止";
+		winform.listview.addItem({
+			item.name || "";
+			item.exePath || "";
+			item.args || "";
+			status;
+			tostring(item.restartCount || 0);
+		});
+	}
+}
+
+//看门狗实例（避免与 import watchdog 命名空间冲突，用 $ 前缀）
+$watchdog = null;
+
+//启动看门狗
+var startWatchdog = function(){
+	if($watchdog) return;
+	
+	$watchdog = watchdog.Watchdog(winform)
+	
+	var items = config.getItems();
+	for(i=1;#items;1){
+		$watchdog.addItem(items[i]);
+	}
+	
+	$watchdog.start();
+	winform.buttonStart.disabled = true;
+	winform.buttonStop.disabled = false;
+	
+	log.logInfo("WATCHDOG","看门狗已启动，监控 " + #items + " 个进程");
+}
+
+//停止看门狗
+var stopWatchdog = function(){
+	if(!$watchdog) return;
+	
+	$watchdog.destroy();
+	$watchdog = null;
+	winform.buttonStart.disabled = false;
+	winform.buttonStop.disabled = true;
+	
+	log.logInfo("WATCHDOG","看门狗已停止");
+	refreshListView();
+}
+
+//初始化
+config.init();
+config.load();
+log.init("INFO",30);
+
+//按钮事件
+winform.buttonAdd.oncommand = function(){
+	import win.inputBox;
+	var name = winform.inputBox("请输入进程名称：","添加进程");
+	if(!name) return;
+	var exePath = winform.inputBox("请输入程序路径：","添加进程","C:\\");
+	if(!exePath) return;
+	var args = winform.inputBox("请输入启动参数（可选）：","添加进程") || "";
+	
+	config.addItem({
+		name = name;
+		exePath = exePath;
+		args = args;
+		workDir = io.splitpath(exePath).dir;
+		enabled = true;
+		restartCount = 0;
+	});
+	
+	refreshListView();
+	log.logInfo("UI","添加进程: " + name);
+}
+
+winform.buttonDel.oncommand = function(){
+	var selIndex = winform.listview.selIndex;
+	if(!selIndex) {
+		winform.msgbox("请先选择一个进程","提示");
+		return;
+	}
+	if(winform.msgboxTest("确定要删除选中的进程项吗？","确认删除")){
+		config.deleteItem(selIndex);
+		refreshListView();
+		log.logInfo("UI","删除进程，索引: " + selIndex);
+	}
+}
+
+winform.buttonStart.oncommand = function(){
+	startWatchdog();
+}
+
+winform.buttonStop.oncommand = function(){
+	stopWatchdog();
+}
+
+//初始状态
+winform.buttonStop.disabled = true;
+
+//托盘关闭标记
+winform.closing = false;
+
+winform.onClose = function(){
+	if(winform.closing) return true;
+	winform.hide();
+	return false; //阻止关闭，隐藏到托盘
+}
+
+//创建托盘
+tray.create(winform)
+
+//显示窗口
+refreshListView();
+winform.show();
+
+win.loopMessage();

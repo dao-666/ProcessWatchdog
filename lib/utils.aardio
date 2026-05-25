@@ -1,0 +1,46 @@
+// 进程看门狗 - 工具函数模块
+
+namespace utils {
+	
+	import fsys;
+	
+	//确保目录存在
+	ensureDir = function(dir){
+		if(!..io.exist(dir)){
+			fsys.createDir(dir);
+			if(..io.exist(dir)) return true;
+		}
+		return false;
+	}
+	
+	//获取应用数据目录
+	getAppDataDir = function(subDir){
+		return ..io.appData("process_watchdog",subDir);
+	}
+	
+	//删除文件
+	deleteFile = function(filePath){
+		if(..io.exist(filePath)){
+			return ..io.remove(filePath);
+		}
+		return true;
+	}
+	
+	//复制文件
+	copyFile = function(src, dst){
+		return fsys.copy(src,dst,true);
+	}
+	
+	//获取文件信息
+	getFileInfo = function(filePath){
+		if(!..io.exist(filePath)) return null;
+		var attr = ..io.attrib(filePath);
+		if(!attr) return null;
+		return {
+			size = attr.size;
+			modified = attr.modified;
+			created = attr.created;
+			accessed = attr.accessed;
+		};
+	}
+}

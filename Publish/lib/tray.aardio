@@ -1,0 +1,85 @@
+// 进程看门狗 - 系统托盘模块
+
+namespace tray {
+	
+	import win.ui;
+	import win.ui.menu;
+	import win.util.tray;
+	
+	//托盘实例
+	_icon = null;
+	_winform = null;
+	_popupMenu = null;
+	
+	//创建托盘
+	create = function(winform){
+		_winform = winform
+		
+		_icon = win.util.tray(winform)
+		_icon.tip = "进程看门狗 - 运行中"
+		
+		// 创建弹出菜单（右键菜单）
+		_popupMenu = win.ui.popmenu(winform)
+		_popupMenu.add("显示/隐藏",function(id){
+			if(::User32.IsWindowVisible(_winform.hwnd)){
+				_winform.hide()
+			} else {
+				_winform.show()
+			}
+		})
+		_popupMenu.add() // 分隔线
+		_popupMenu.add("退出",function(id){
+			_winform.closing = true
+			_winform.close()
+		})
+		
+		// 处理托盘消息
+		_icon.onNotify = function(msg,param){
+			if(msg == 0x203/*_WM_RBUTTONUP*/){
+				// 右键点击 → 弹出菜单
+				_popupMenu.popup()
+			}
+			elseif(msg == 0x202/*_WM_LBUTTONUP*/){
+				// 左键点击 → 切换显示/隐藏
+				if(::User32.IsWindowVisible(_winform.hwnd)){
+					_winform.hide()
+				} else {
+					_winform.show()
+				}
+			}
+		}
+		
+		..log.logInfo("TRAY","系统托盘已创建")
+		return _icon
+	}
+	
+	//更新托盘图标提示
+	updateTip = function(status){
+		if(!_icon) return;
+		var tipText = "进程看门狗"
+		if(status == "normal") tipText = "进程看门狗 - 正常运行"
+		elseif(status == "warning") tipText = "进程看门狗 - 有进程异常"
+		elseif(status == "error") tipText = "进程看门狗 - 错误"
+		_icon.tip = tipText
+	}
+	
+	//设置托盘提示
+	setTooltip = function(text){
+		if(!_icon) return;
+		_icon.tip = text
+	}
+	
+	//显示托盘气泡提示
+	showBalloon = function(title,message,timeout){
+		if(!_icon) return;
+		_icon.pop(message,title,1,timeout || 3)
+	}
+	
+	//移除托盘
+	destroy = function(){
+		if(!_icon) return;
+		_icon.delete()
+		_icon = null
+		..log.logInfo("TRAY","系统托盘已销毁")
+	}
+}

@@ -1,0 +1,90 @@
+// 进程看门狗 - API 路由处理模块
+
+namespace apiRouter {
+	
+	import JSON;
+	
+	//方法转发路由表
+	_routes = {};
+	
+	//注册路由
+	addRoute = function(method,path,handler){
+		var key = (method || "GET") ++ ":" ++ (path || "/");
+		_routes[key] = handler;
+	}
+	
+	//注册GET路由
+	addGet = function(path,handler){
+		addRoute("GET",path,handler);
+	}
+	
+	//注册POST路由
+	addPost = function(path,handler){
+		addRoute("POST",path,handler);
+	}
+	
+	//注册PUT路由
+	addPut = function(path,handler){
+		addRoute("PUT",path,handler);
+	}
+	
+	//注册DELETE路由
+	addDelete = function(path,handler){
+		addRoute("DELETE",path,handler);
+	}
+	
+	//路由请求 - 返回要发送的响应
+	route = function(request){
+		var method = request.method;
+		var path = ..string.match(request.path,"^[^?]+") || request.path;
+		
+		var key = method ++ ":" ++ path;
+		
+		var handler = _routes[key];
+		if(!handler){
+			return {
+				status = 404;
+				msg = "Not Found";
+				body = JSON.stringify({
+					code = 404;
+					msg = "Not Found: " ++ method ++ " " ++ path;
+				});
+			};
+		}
+		
+		var ok,result = ..call(handler,request);
+		if(!ok){
+			return {
+				status = 500;
+				msg = "Internal Server Error";
+				body = JSON.stringify({
+					code = 500;
+					msg = ..tostring(result);
+				});
+			};
+		}
+		
+		return result;
+	}
+	
+	//验证Token
+	verifyToken = function(request){
+		var auth = request.headers["authorization"];
+		if(!auth) return false;
+		
+		var token = ..string.match(auth,`Bearer\s+(.+)`);
+		if(!token) return false;
+		
+		var cfg = ..config.get();
+		return token == (cfg ? cfg.token : "your-token-here");
+	}
+	
+	//获取路由列表
+	getRoutes = function(){
+		var list = {};
+		for(k,v in _routes){
+			..table.push(list,{route=k;handler=..tostring(v)});
+		}
+		return list;
+	}
+}

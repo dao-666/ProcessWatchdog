@@ -1,0 +1,48 @@
+// 进程看门狗 - 线程管理工具模块
+
+namespace threadManager {
+	
+	import thread;
+	import thread.table;
+	
+	//线程锁
+	_lock = thread.lock("tm_lock");
+	//线程编号计数器
+	_index = thread.table();
+	
+	//启动一个被监控线程
+	start = function(taskFunc, ...){
+		var t = thread.create(taskFunc,...);
+		if(t){
+			thread.lock("tm_lock");
+				..table.push(_index,{handle=t;start=..time();status="running"});
+			thread.lock(null);
+		}
+		return t;
+	}
+	
+	//停止指定线程
+	stop = function(threadHandle){
+		if(threadHandle){
+			..call(function(h){
+				return ..raw.closehandle(h);
+			},threadHandle);
+		}
+	}
+	
+	//获取所有运行中的线程
+	getRunning = function(){
+		var list = {};
+		thread.lock("tm_lock");
+			for(i=1;#_index;1){
+				..table.push(list,_index[i]);
+			}
+		thread.lock(null);
+		return list;
+	}
+	
+	//线程函数安全执行
+	safeCall = function(func,...){
+		return ..call(func,...);
+	}
+}

@@ -1,0 +1,15 @@
+﻿//etag 资源标识符
+/*
+用于 wsock.tcp.asyncHttpServer, wsock.tcp.simpleHttpServer, web.dav.server
+*/
+
+import crypt;
+namespace web.server.etag;
+	
+// 计算 ETag
+compute = function(fullPath, lastModified, size){
+   return ..crypt.md5( fullPath 
+       	++ tostring(lastModified,"!%Y-%m-%dT%H:%M:%SZ") 
+       	+ "-" + ..string.hex( tostring(size),"")
+       	);
+};
